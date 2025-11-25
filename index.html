@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Labyrintspel</title>
+<style>
+    body {
+        background: #121212;
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+    canvas {
+        background: #000;
+        border: 3px solid white;
+    }
+</style>
+</head>
+<body>
+
+<h2>Labyrint – Nivå: <span id="level">1</span></h2>
+<canvas id="game"></canvas>
+
+<script>
+let level = 1;
+let tileSize = 20;
+let player = { x: 1, y: 1 };
+let maze = [];
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function generateMaze(w, h) {
+    let maze = Array.from({ length: h }, () => Array(w).fill(1));
+
+    function carve(x, y) {
+        maze[y][x] = 0;
+        const dirs = [
+            [1, 0], [-1, 0],
+            [0, 1], [0, -1]
+        ].sort(() => Math.random() - Math.random());
+
+        for (let [dx, dy] of dirs) {
+            let nx = x + dx * 2;
+            let ny = y + dy * 2;
+
+            if (ny > 0 && ny < h - 1 && nx > 0 && nx < w - 1 && maze[ny][nx] === 1) {
+                maze[y + dy][x + dx] = 0;
+                carve(nx, ny);
+            }
+        }
+    }
+    carve(1, 1);
+    return maze;
+}
+
+function startLevel() {
+    let size = 15 + level * 2;
+    tileSize = Math.floor(400 / size);
+    canvas.width = canvas.height = size * tileSize;
+
+    maze = generateMaze(size, size);
+    player = { x: 1, y: 1 };
+
+    draw();
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let y = 0; y < maze.length; y++) {
+        for (let x = 0; x < maze[y].length; x++) {
+            if (maze[y][x] === 1) {
+                ctx.fillStyle = "#444";
+                ctx.fillRect(x * tileSize, y * tileSize, tileSize, tileSize);
+            }
+        }
+    }
+
+    ctx.fillStyle = "lime";
+    ctx.fillRect((maze.length - 2) * tileSize, (maze.length - 2) * tileSize, tileSize, tileSize);
+
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(player.x * tileSize, player.y * tileSize, tileSize, tileSize);
+}
+
+/* --------------------------------------------------------
+   WASD + piltangenter
+-------------------------------------------------------- */
+document.addEventListener("keydown", e => {
+    let dx = 0, dy = 0;
+
+    // Piltangenter
+    if (e.key === "ArrowUp")    dy = -1;
+    if (e.key === "ArrowDown")  dy = 1;
+    if (e.key === "ArrowLeft")  dx = -1;
+    if (e.key === "ArrowRight") dx = 1;
+
+    // WASD
+    if (e.key === "w" || e.key === "W") dy = -1;
+    if (e.key === "s" || e.key === "S") dy = 1;
+    if (e.key === "a" || e.key === "A") dx = -1;
+    if (e.key === "d" || e.key === "D") dx = 1;
+
+    let nx = player.x + dx;
+    let ny = player.y + dy;
+
+    if (maze[ny] && maze[ny][nx] === 0) {
+        player.x = nx;
+        player.y = ny;
+    }
+
+    if (player.x === maze.length - 2 && player.y === maze.length - 2) {
+        level++;
+        document.getElementById("level").textContent = level;
+        startLevel();
+    }
+
+    draw();
+});
+
+startLevel();
+</script>
+
+</body>
+</html>
